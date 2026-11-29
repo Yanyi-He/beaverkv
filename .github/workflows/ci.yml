@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go ${{ matrix.go }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.x', 'stable']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false # stdlib-only module; no go.sum
+      - run: make check
+
+  docker:
+    name: Container smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker compose -f deploy/compose.yml config --quiet
+      - run: docker build -f deploy/Dockerfile -t beaverkv:ci .
+      - name: Exercise the built image
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f beaverkv-ci >/dev/null 2>&1 || true' EXIT
+          docker run --detach --name beaverkv-ci --publish 127.0.0.1:7070:7070 beaverkv:ci
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:7070/healthz
+          docker exec beaverkv-ci /usr/local/bin/beaverkv-client put quality 1080p
+          docker exec beaverkv-ci /usr/local/bin/beaverkv-client get quality
+          docker exec beaverkv-ci /usr/local/bin/beaverkv-client cas quality 1 720p
+          docker exec beaverkv-ci /usr/local/bin/beaverkv-client delete quality

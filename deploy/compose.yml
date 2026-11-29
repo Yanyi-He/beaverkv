@@ -1,0 +1,12 @@
+name: beaverkv-dev
+services:
+  standalone:
+    image: beaverkv:dev
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "127.0.0.1:7070:7070"
+    # Intentionally no volume: the v0.1 server has no persistence implementation.
+    # This is ONE development process, not a replicated Raft cluster.
+    command: ["-mode=standalone", "-listen=0.0.0.0:7070"]
