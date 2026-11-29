@@ -1,7 +1,6 @@
 # BeaverKV：从骨架到手写 Raft
 
-本项目的重点是你亲手把论文规则翻译成可验证的代码。v0.1 只完成外围框架，不提前替你写完
-Election、Replication、Commit、Persistence。建议每个里程碑单独开分支、写测试、提交 PR。
+
 
 算法基线：[Raft 原论文 Figure 2、§5–7](https://raft.github.io/raft.pdf)。
 客户端交互与重试可参考 [Ongaro 博士论文 §6.3](https://github.com/ongardie/dissertation/blob/master/online.pdf)。
@@ -31,8 +30,7 @@ Election、Replication、Commit、Persistence。建议每个里程碑单独开�
 验收：同任期最多一个 leader；正常连通的 3 节点最终选出 leader；隔离旧 leader 后能重新选主；
 日志更旧的 candidate 拿不到本不该得到的票；记录测试随机种子和消息历史。
 
-这里可先用可观察的内存存储替身，但不能因此宣称支持重启安全。真正授票前的持久化由 M2 落实。
-已有 `TestScaffoldFailsExplicitly` 是桩的边界检查；实现对应方法时，用真实行为测试替换相关断言。
+
 
 ## M2：WAL 与崩溃恢复
 
