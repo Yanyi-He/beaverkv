@@ -12,8 +12,7 @@ storage yet.** Election, replication, commit, WAL, and snapshot code are explici
 TODOs. No existing Raft library is used. The owner will implement these modules
 incrementally against failure tests and the [original paper](https://raft.github.io/raft.pdf).
 
-中文说明：第一版先打通 KV 接口、客户端、确定性状态机、测试和部署。Raft 核心留给你亲手实现，
-具体顺序和每阶段验收条件见 [中文开发路线](docs/ROADMAP.md)。
+
 
 ## What works today
 
