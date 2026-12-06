@@ -1,14 +1,27 @@
-# Cluster visualizer — planned
+# Read-only operations page
 
-The future visualizer will have two clearly labeled modes:
+Served from every node at `/ui/`, embedded in the Go binary. The page calls its
+same-origin authenticated `/v1/cluster` endpoint, whose server samples configured
+peers using the authenticated Raft transport. It shows actual term/role/index
+observations, unreachable peers, and state changes observed in the current tab.
+It does not infer majority commit from the number of responding processes.
 
-- **Teaching simulator:** five virtual nodes, kill/reset controls, and fixed
-  majority arithmetic. Online nodes are assumed mutually reachable; this mode
-  makes no claim to simulate real elections, terms, or log freshness.
-- **Live cluster view:** poll real node status and display term, role, leader,
-  commitIndex, lastApplied, and per-peer replication progress. Fault controls
-  must act on a disposable local cluster through an operator adapter.
+Credentials are memory-only and cleared on disconnect/authentication loss. No
+local/session storage, remote assets, JavaScript build, kill endpoint, or simulator
+is required. Metrics/readiness/status retain their documented observational scope.
 
-Neither UI exists in v0.1. The real mode depends on Raft, peer RPCs, observability,
-and failure tests; see [M6](../docs/ROADMAP.md). The standalone server does not
-invent leader identities or report a quorum that it never contacted.
+Optional browser tests require built Go binaries, Node 22+, and Playwright:
+
+```sh
+make build
+cd visualizer
+npm ci
+npx playwright install chromium
+npm test
+```
+
+The test creates three real local TLS processes, exercises auth failure and live
+auth loss/recovery, keyboard input/table scrolling, a killed peer, stale samples,
+refresh controls, export, and disconnect. Desktop/mobile/failure screenshots are
+written to ignored `test-output/`. The test browser accepts its disposable local
+CA; peer and Go-client TLS verification remain enabled in the underlying tests.

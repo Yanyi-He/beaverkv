@@ -11,10 +11,12 @@ import (
 	"io"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Yanyi-He/beaverkv/api"
 	"github.com/Yanyi-He/beaverkv/client"
+	"github.com/Yanyi-He/beaverkv/internal/security"
 )
 
 const usage = `Usage: beaverkv-client [flags] <command> <args>
@@ -24,6 +26,7 @@ Commands:
   get <key>
   delete <key>
   cas <key> <expected-version> <value>
+  status
 
 Flags precede the command. CAS version 0 means create-if-absent.
 Retries must reuse -client-id and -request-id with the identical payload.
@@ -41,6 +44,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("beaverkv-client", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	address := flags.String("addr", "http://127.0.0.1:7070", "server HTTP origin")
+	endpoints := flags.String("endpoints", "", "comma-separated configured cluster origins (enables bounded identity-preserving retries)")
+	caFile := flags.String("ca", "", "CA PEM file for HTTPS")
+	tokenFile := flags.String("token-file", "", "owner-only bearer token file")
 	clientID := flags.String("client-id", "", "stable client ID (default: generated per invocation)")
 	requestID := flags.Uint64("request-id", 1, "monotonically increasing request ID for this client")
 	timeout := flags.Duration("timeout", 5*time.Second, "request timeout")
@@ -61,16 +67,41 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		}
 		*clientID = hex.EncodeToString(id[:])
 	}
+	token, err := security.TokenFile(*tokenFile)
+	if err != nil {
+		return err
+	}
+	options := []client.Option{client.WithBearerToken(token)}
+	if *caFile != "" {
+		tlsConfig, err := security.TLS(*caFile, "", "")
+		if err != nil {
+			return err
+		}
+		options = append(options, client.WithTLSConfig(tlsConfig))
+	}
+	var sdk *client.Client
+	if *endpoints != "" {
+		sdk, err = client.NewCluster(strings.Split(*endpoints, ","), options...)
+	} else {
+		sdk, err = client.New(*address, options...)
+	}
+	if err != nil {
+		return err
+	}
+	defer sdk.Close()
+	ctx, cancel := context.WithTimeout(ctx, *timeout)
+	defer cancel()
+	if len(flags.Args()) == 1 && flags.Args()[0] == "status" {
+		status, err := sdk.Status(ctx)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(stdout).Encode(status)
+	}
 	command, err := parseCommand(flags.Args(), api.Request{ClientID: *clientID, RequestID: *requestID})
 	if err != nil {
 		return err
 	}
-	sdk, err := client.New(*address)
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(ctx, *timeout)
-	defer cancel()
 	result, commandError := sdk.Do(ctx, command)
 	if result.Code != "" {
 		if err := json.NewEncoder(stdout).Encode(result); err != nil {

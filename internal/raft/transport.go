@@ -39,7 +39,7 @@ type InstallSnapshotRequest struct {
 type InstallSnapshotResponse struct{ Term uint64 }
 
 // Transport carries messages only. Term transitions, quorum decisions, and
-// retry policy belong to the core. A future fake will inject drops/delays.
+// retry policy belong to the core. Tests inject faults at this boundary.
 type Transport interface {
 	RequestVote(context.Context, uint64, RequestVoteRequest) (RequestVoteResponse, error)
 	AppendEntries(context.Context, uint64, AppendEntriesRequest) (AppendEntriesResponse, error)

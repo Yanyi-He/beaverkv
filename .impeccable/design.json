@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T05:42:30.667549Z",
+  "title": "Design System: BeaverKV operations",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Pale ground",
+        "tonalRamp": [
+          "oklch(15% 0.0009 228.78)",
+          "oklch(25% 0.0015 228.78)",
+          "oklch(35% 0.0021 228.78)",
+          "oklch(45% 0.0025 228.78)",
+          "oklch(58% 0.0025 228.78)",
+          "oklch(72% 0.0020 228.78)",
+          "oklch(85% 0.0013 228.78)",
+          "oklch(95% 0.0005 228.78)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White surface",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.00)",
+          "oklch(25% 0.0000 0.00)",
+          "oklch(35% 0.0000 0.00)",
+          "oklch(45% 0.0000 0.00)",
+          "oklch(58% 0.0000 0.00)",
+          "oklch(72% 0.0000 0.00)",
+          "oklch(85% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep ink",
+        "tonalRamp": [
+          "oklch(15% 0.0108 232.41)",
+          "oklch(25% 0.0186 232.41)",
+          "oklch(35% 0.0263 232.41)",
+          "oklch(45% 0.0309 232.41)",
+          "oklch(58% 0.0309 232.41)",
+          "oklch(72% 0.0248 232.41)",
+          "oklch(85% 0.0155 232.41)",
+          "oklch(95% 0.0062 232.41)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Slate text",
+        "tonalRamp": [
+          "oklch(15% 0.0101 233.54)",
+          "oklch(25% 0.0174 233.54)",
+          "oklch(35% 0.0246 233.54)",
+          "oklch(45% 0.0289 233.54)",
+          "oklch(58% 0.0289 233.54)",
+          "oklch(72% 0.0232 233.54)",
+          "oklch(85% 0.0145 233.54)",
+          "oklch(95% 0.0058 233.54)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Fine rule",
+        "tonalRamp": [
+          "oklch(15% 0.0039 225.99)",
+          "oklch(25% 0.0067 225.99)",
+          "oklch(35% 0.0095 225.99)",
+          "oklch(45% 0.0112 225.99)",
+          "oklch(58% 0.0112 225.99)",
+          "oklch(72% 0.0089 225.99)",
+          "oklch(85% 0.0056 225.99)",
+          "oklch(95% 0.0022 225.99)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Deep teal",
+        "tonalRamp": [
+          "oklch(15% 0.0258 184.70)",
+          "oklch(25% 0.0442 184.70)",
+          "oklch(35% 0.0626 184.70)",
+          "oklch(45% 0.0736 184.70)",
+          "oklch(58% 0.0736 184.70)",
+          "oklch(72% 0.0589 184.70)",
+          "oklch(85% 0.0368 184.70)",
+          "oklch(95% 0.0147 184.70)"
+        ]
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Signal red",
+        "tonalRamp": [
+          "oklch(15% 0.0520 29.67)",
+          "oklch(25% 0.0892 29.67)",
+          "oklch(35% 0.1264 29.67)",
+          "oklch(45% 0.1487 29.67)",
+          "oklch(58% 0.1487 29.67)",
+          "oklch(72% 0.1189 29.67)",
+          "oklch(85% 0.0743 29.67)",
+          "oklch(95% 0.0297 29.67)"
+        ]
+      },
+      "warning": {
+        "role": "secondary",
+        "displayName": "Caution amber",
+        "tonalRamp": [
+          "oklch(15% 0.0348 71.89)",
+          "oklch(25% 0.0597 71.89)",
+          "oklch(35% 0.0845 71.89)",
+          "oklch(45% 0.0995 71.89)",
+          "oklch(58% 0.0995 71.89)",
+          "oklch(72% 0.0796 71.89)",
+          "oklch(85% 0.0497 71.89)",
+          "oklch(95% 0.0199 71.89)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus teal",
+        "tonalRamp": [
+          "oklch(15% 0.0288 183.89)",
+          "oklch(25% 0.0494 183.89)",
+          "oklch(35% 0.0700 183.89)",
+          "oklch(45% 0.0823 183.89)",
+          "oklch(58% 0.0823 183.89)",
+          "oklch(72% 0.0659 183.89)",
+          "oklch(85% 0.0412 183.89)",
+          "oklch(95% 0.0165 183.89)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Deep teal hover",
+        "tonalRamp": [
+          "oklch(15% 0.0215 183.68)",
+          "oklch(25% 0.0368 183.68)",
+          "oklch(35% 0.0521 183.68)",
+          "oklch(45% 0.0613 183.68)",
+          "oklch(58% 0.0613 183.68)",
+          "oklch(72% 0.0490 183.68)",
+          "oklch(85% 0.0306 183.68)",
+          "oklch(95% 0.0123 183.68)"
+        ]
+      },
+      "control-hover": {
+        "role": "neutral",
+        "displayName": "Control wash",
+        "tonalRamp": [
+          "oklch(15% 0.0023 208.78)",
+          "oklch(25% 0.0039 208.78)",
+          "oklch(35% 0.0056 208.78)",
+          "oklch(45% 0.0066 208.78)",
+          "oklch(58% 0.0066 208.78)",
+          "oklch(72% 0.0053 208.78)",
+          "oklch(85% 0.0033 208.78)",
+          "oklch(95% 0.0013 208.78)"
+        ]
+      },
+      "field-border": {
+        "role": "neutral",
+        "displayName": "Field stroke",
+        "tonalRamp": [
+          "oklch(15% 0.0086 229.28)",
+          "oklch(25% 0.0147 229.28)",
+          "oklch(35% 0.0208 229.28)",
+          "oklch(45% 0.0245 229.28)",
+          "oklch(58% 0.0245 229.28)",
+          "oklch(72% 0.0196 229.28)",
+          "oklch(85% 0.0122 229.28)",
+          "oklch(95% 0.0049 229.28)"
+        ]
+      },
+      "placeholder": {
+        "role": "neutral",
+        "displayName": "Placeholder slate",
+        "tonalRamp": [
+          "oklch(15% 0.0090 225.18)",
+          "oklch(25% 0.0154 225.18)",
+          "oklch(35% 0.0218 225.18)",
+          "oklch(45% 0.0256 225.18)",
+          "oklch(58% 0.0256 225.18)",
+          "oklch(72% 0.0205 225.18)",
+          "oklch(85% 0.0128 225.18)",
+          "oklch(95% 0.0051 225.18)"
+        ]
+      },
+      "table-header": {
+        "role": "neutral",
+        "displayName": "Header wash",
+        "tonalRamp": [
+          "oklch(15% 0.0012 219.53)",
+          "oklch(25% 0.0021 219.53)",
+          "oklch(35% 0.0030 219.53)",
+          "oklch(45% 0.0035 219.53)",
+          "oklch(58% 0.0035 219.53)",
+          "oklch(72% 0.0028 219.53)",
+          "oklch(85% 0.0017 219.53)",
+          "oklch(95% 0.0007 219.53)"
+        ]
+      },
+      "role-dot": {
+        "role": "neutral",
+        "displayName": "Neutral role dot",
+        "tonalRamp": [
+          "oklch(15% 0.0082 227.79)",
+          "oklch(25% 0.0140 227.79)",
+          "oklch(35% 0.0198 227.79)",
+          "oklch(45% 0.0233 227.79)",
+          "oklch(58% 0.0233 227.79)",
+          "oklch(72% 0.0187 227.79)",
+          "oklch(85% 0.0117 227.79)",
+          "oklch(95% 0.0047 227.79)"
+        ]
+      },
+      "stale-surface": {
+        "role": "neutral",
+        "displayName": "Stale wash",
+        "tonalRamp": [
+          "oklch(15% 0.0012 219.53)",
+          "oklch(25% 0.0021 219.53)",
+          "oklch(35% 0.0030 219.53)",
+          "oklch(45% 0.0035 219.53)",
+          "oklch(58% 0.0035 219.53)",
+          "oklch(72% 0.0028 219.53)",
+          "oklch(85% 0.0017 219.53)",
+          "oklch(95% 0.0007 219.53)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "Header identity only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Balanced page heading; 27px at the narrow breakpoint."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and observed-change headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Explanatory page text and native input text."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Semibold native action labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Persistent client-token field label."
+      },
+      "metadata": {
+        "displayName": "Metadata",
+        "purpose": "Timestamps, summary labels, captions, and footnotes."
+      },
+      "table-body": {
+        "displayName": "Table body",
+        "purpose": "Member observations and compact event rows."
+      },
+      "table-heading": {
+        "displayName": "Table heading",
+        "purpose": "Small, semibold scoped column headings."
+      },
+      "measurement": {
+        "displayName": "Measurement",
+        "purpose": "Monospace term and index values with tabular numerals."
+      },
+      "summary": {
+        "displayName": "Summary",
+        "purpose": "Prominent tabular summary values; 16px at the narrow breakpoint."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "button-background",
+        "value": "background .15s ease",
+        "purpose": "The only authored transition; reduced-motion preference disables it."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Connect button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action for connecting to the same-origin cluster observer.",
+      "html": "<button class=\"ds-connect\">Connect</button>",
+      "css": ".ds-connect{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;font-size:15px;line-height:1.55;font-weight:600;min-height:42px;border:1px solid transparent;border-radius:7px;padding:9px 17px;cursor:pointer;transition:background .15s ease;background:var(--accent,#12625a);color:var(--surface,#fff)}.ds-connect:hover{background:#0c4b44}.ds-connect:focus-visible{outline:3px solid var(--focus,#1b756b);outline-offset:3px}.ds-connect:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-connect{transition:none}}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined action for refreshing or downloading the last successful status observation.",
+      "html": "<button class=\"ds-secondary\">Refresh</button>",
+      "css": ".ds-secondary{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;font-size:15px;line-height:1.55;font-weight:600;min-height:42px;border:1px solid transparent;border-radius:7px;padding:9px 17px;cursor:pointer;transition:background .15s ease;background:var(--surface,#fff);border-color:var(--line,#d8e1e5);color:var(--ink,#182b35)}.ds-secondary:hover{background:#e8eeef}.ds-secondary:focus-visible{outline:3px solid var(--focus,#1b756b);outline-offset:3px}.ds-secondary:disabled{opacity:.5;cursor:default}.ds-secondary[aria-busy=true]{cursor:progress}@media(prefers-reduced-motion:reduce){.ds-secondary{transition:none}}"
+    },
+    {
+      "name": "Disconnect action",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Muted text action that clears the current tab’s token and sampled data.",
+      "html": "<button class=\"ds-disconnect\">Disconnect</button>",
+      "css": ".ds-disconnect{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;font-size:15px;line-height:1.55;font-weight:600;min-height:42px;border:1px solid transparent;border-radius:7px;padding:9px 17px;cursor:pointer;transition:background .15s ease;padding-inline:8px;background:none;color:var(--muted,#526570)}.ds-disconnect:hover{background:#e8eeef;color:var(--ink,#182b35)}.ds-disconnect:focus-visible{outline:3px solid var(--focus,#1b756b);outline-offset:3px}.ds-disconnect:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-disconnect{transition:none}}"
+    },
+    {
+      "name": "Client token field",
+      "kind": "input",
+      "refersTo": "client-token",
+      "description": "Labelled native password entry for a memory-only client token.",
+      "html": "<div class=\"ds-token-field\"><label class=\"ds-token-label\" for=\"ds-token\">Client token</label><input class=\"ds-token-input\" id=\"ds-token\" type=\"password\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"Paste your client token\"></div>",
+      "css": ".ds-token-field{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;color:var(--ink,#182b35)}.ds-token-label{font-size:13px;line-height:1.55;font-weight:600;display:block;margin-bottom:7px}.ds-token-input{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;font-size:15px;line-height:1.55;width:100%;min-width:0;border:1px solid #8799a2;background:var(--surface,#fff);border-radius:7px;padding:10px 12px;color:var(--ink,#182b35);caret-color:var(--accent,#12625a)}.ds-token-input::placeholder{color:#667981}.ds-token-input:focus-visible{outline:3px solid var(--focus,#1b756b);outline-offset:3px}"
+    },
+    {
+      "name": "Brand header",
+      "kind": "nav",
+      "refersTo": "brand-link",
+      "description": "Home link and compact context label; there is no menu or tab system.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"/ui/\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path d=\"M3 6h18v4H3zm0 8h18v4H3z\" fill=\"currentColor\"/><path d=\"M7 3v18M17 3v18\" stroke=\"currentColor\" stroke-width=\"2\"/></svg>BeaverKV</a><span class=\"ds-context\">Cluster operations</span><span class=\"ds-header-readonly\">Read only</span></header>",
+      "css": ".ds-header{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;height:78px;display:flex;align-items:center;gap:30px;background:var(--surface,#fff);border-bottom:1px solid var(--line,#d8e1e5);padding:0 max(28px,calc((100vw - 1180px)/2));color:var(--muted,#526570);font-size:14px;line-height:1.55}.ds-brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink,#182b35);text-decoration:none;letter-spacing:-.02em}.ds-brand svg{color:var(--accent,#12625a)}.ds-brand:focus-visible{outline:3px solid var(--focus,#1b756b);outline-offset:3px}.ds-header-readonly{margin-left:auto;border:1px solid var(--line,#d8e1e5);padding:4px 10px;border-radius:5px;font-size:12px;font-weight:600}@media(max-width:760px){.ds-header{height:65px;padding-inline:20px;gap:15px}.ds-context{display:none}}"
+    },
+    {
+      "name": "Read-only badge",
+      "kind": "chip",
+      "refersTo": "readonly-badge",
+      "description": "A non-interactive label that identifies the scope of the page.",
+      "html": "<span class=\"ds-readonly\">Read only</span>",
+      "css": ".ds-readonly{display:inline-block;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;font-size:12px;line-height:1.55;font-weight:600;background:var(--surface,#fff);color:var(--muted,#526570);border:1px solid var(--line,#d8e1e5);padding:4px 10px;border-radius:5px}"
+    },
+    {
+      "name": "Cluster summary panel",
+      "kind": "card",
+      "refersTo": "cluster-panel",
+      "description": "A flat ruled panel for cluster identity, observation time, and separately labelled summary facts.",
+      "html": "<section class=\"ds-panel\" aria-label=\"Cluster status sample\"><div class=\"ds-panel-heading\"><h2 class=\"ds-panel-title\">Cluster</h2><p class=\"ds-sample-time\">No sample yet</p></div><dl class=\"ds-summary\"><div class=\"ds-summary-item\"><dt class=\"ds-summary-label\">Leader report</dt><dd class=\"ds-summary-value\">Unknown</dd></div><div class=\"ds-summary-item\"><dt class=\"ds-summary-label\">Fixed membership</dt><dd class=\"ds-summary-value\">—</dd></div><div class=\"ds-summary-item\"><dt class=\"ds-summary-label\">Highest observed commit</dt><dd class=\"ds-summary-value\">—</dd></div></dl></section>",
+      "css": ".ds-panel{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;font-size:15px;line-height:1.55;background:var(--surface,#fff);color:var(--ink,#182b35);border:1px solid var(--line,#d8e1e5);border-radius:12px}.ds-panel-heading{padding:24px}.ds-panel-title{margin:0;font-size:18px;line-height:1.35;font-weight:650}.ds-sample-time{margin:6px 0 0;font-size:12px;color:var(--muted,#526570)}.ds-summary{margin:0 24px 24px;display:grid;grid-template-columns:1.2fr 1fr 1fr;border-block:1px solid var(--line,#d8e1e5)}.ds-summary-item{padding:18px 18px 18px 0}.ds-summary-label{font-size:12px;color:var(--muted,#526570);margin-bottom:6px}.ds-summary-value{margin:0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}@media(max-width:760px){.ds-panel-heading{padding:20px}.ds-summary{margin-inline:20px;grid-template-columns:1fr 1fr}.ds-summary-item:first-child{grid-column:1/-1;border-bottom:1px solid var(--line,#d8e1e5)}.ds-summary-value{font-size:16px}}"
+    },
+    {
+      "name": "Member observation table",
+      "kind": "custom",
+      "refersTo": "member-table",
+      "description": "Seven stable columns with native horizontal scrolling, explicit role words, and monospace measurements.",
+      "html": "<div class=\"ds-table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"Member status, scroll horizontally for all columns\"><table class=\"ds-table\"><caption class=\"ds-table-caption\">Member reports · each row is a separate observation</caption><thead><tr><th scope=\"col\">Member</th><th scope=\"col\">Role</th><th scope=\"col\">Term</th><th scope=\"col\">Committed</th><th scope=\"col\">Applied</th><th scope=\"col\">Snapshot</th><th scope=\"col\">Reported readiness</th></tr></thead><tbody><tr><td>Node 1<span class=\"ds-member-address\">https://127.0.0.1:8081</span></td><td><span class=\"ds-role\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>Follower</span></td><td class=\"ds-number\">1</td><td class=\"ds-number\">13</td><td class=\"ds-number\">13</td><td class=\"ds-number\">8</td><td>Not serving leader reads</td></tr><tr><td>Node 2<span class=\"ds-member-address\">https://127.0.0.1:8082</span></td><td><span class=\"ds-role ds-unreachable\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>Unreachable</span></td><td class=\"ds-number\">—</td><td class=\"ds-number\">—</td><td class=\"ds-number\">—</td><td class=\"ds-number\">—</td><td>Not observed</td></tr></tbody></table></div>",
+      "css": ".ds-table-wrap{overflow-x:auto;scrollbar-color:#8da29e #edf1f1;background:var(--surface,#fff);color:var(--ink,#182b35)}.ds-table-wrap:focus-visible{outline:3px solid var(--focus,#1b756b);outline-offset:3px}.ds-table-wrap.ds-stale{background:#f0f3f4}.ds-table{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;border-collapse:collapse;width:100%;text-align:left;font-size:13px;line-height:1.55;white-space:nowrap}.ds-table-caption{text-align:left;padding:0 24px 12px;font-size:12px;color:var(--muted,#526570)}.ds-table th{font-size:11px;font-weight:650;color:var(--muted,#526570);background:#f4f7f8}.ds-table th,.ds-table td{padding:14px 18px;border-block:1px solid var(--line,#d8e1e5)}.ds-table th:first-child,.ds-table td:first-child{padding-left:24px}.ds-table td:first-child{font-weight:650}.ds-member-address{display:block;font-size:11px;color:var(--muted,#526570);font-weight:400;margin-top:3px}.ds-number{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}.ds-role{display:inline-flex;align-items:center;gap:7px}.ds-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#72838b}.ds-role.ds-leader{color:var(--accent,#12625a);font-weight:650}.ds-leader .ds-dot{background:var(--accent,#12625a)}.ds-role.ds-unreachable{color:var(--danger,#a13226)}.ds-unreachable .ds-dot{background:var(--danger,#a13226)}@media(max-width:760px){.ds-table-caption{padding-left:20px}}"
+    },
+    {
+      "name": "Observed changes ledger",
+      "kind": "custom",
+      "refersTo": "observation-row",
+      "description": "A ruled, newest-first current-tab list with aligned times; the application caps it at twenty entries.",
+      "html": "<section class=\"ds-ledger\" aria-labelledby=\"ds-ledger-title\"><div class=\"ds-ledger-heading\"><h2 id=\"ds-ledger-title\" class=\"ds-ledger-title\">Observed changes</h2><span class=\"ds-ledger-scope\">Current tab only</span></div><ol class=\"ds-events\"><li class=\"ds-event\"><time class=\"ds-event-time\" datetime=\"2026-12-06T10:00:00Z\">10:00:00</time><span>Connection requested. Waiting for member reports.</span></li></ol></section>",
+      "css": ".ds-ledger{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;font-size:15px;line-height:1.55;color:var(--ink,#182b35);margin-top:32px}.ds-ledger-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.ds-ledger-title{margin:0;font-size:18px;line-height:1.35;font-weight:650}.ds-ledger-scope{font-size:12px;color:var(--muted,#526570)}.ds-events{margin:0;padding:0;list-style:none;border-top:1px solid var(--line,#d8e1e5)}.ds-event{display:flex;gap:22px;padding:13px 0;border-bottom:1px solid var(--line,#d8e1e5);font-size:13px}.ds-event-time{color:var(--muted,#526570);font-variant-numeric:tabular-nums;flex:0 0 75px}@media(max-width:760px){.ds-event{gap:12px}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Incident Ledger",
+    "overview": "A quiet, precise operations page for infrastructure engineers. The visual system treats member observations as a ledger: aligned measurements, explicit timestamps, finite rosters, and changes recorded as text. It is supplementary to the Go database and CLI, and its restrained presentation supports diagnosis rather than a teaching simulation.\n\nThe implemented world is code-led and self-contained. Pale ground, white panels, fine rules, and a small teal accent establish hierarchy without illustration, remote assets, or decorative effects. Operating-system fonts are intentional. Read-only controls inspect, refresh, disconnect, or download an observation; they do not manage the cluster.",
+    "keyCharacteristics": [
+      "Flat panels and ruled rows keep observations easy to compare.",
+      "System text and monospace measurements make dense data legible.",
+      "Words and timestamps explain state; color reinforces them.",
+      "Retained samples stay readable while freshness and authentication change independently."
+    ],
+    "rules": [
+      {
+        "name": "The Signal Rule",
+        "body": "Color accompanies words. A teal leader label reports a role; a red unreachable label reports this observer’s reachability. Neither establishes writable quorum.",
+        "section": "colors"
+      },
+      {
+        "name": "The Freshness Rule",
+        "body": "Retaining a sample does not establish an active connection. A failed request marks the last sample stale with a timestamp and notice; the text keeps its normal contrast. An authentication failure also restores the connection form and clears the active token, even when a cached sample remains visible.",
+        "section": "colors"
+      },
+      {
+        "name": "The Native Type Rule",
+        "body": "Use the implemented operating-system text stack and monospace measurement stack. This page needs no downloaded fonts.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep reported role, reported readiness, fixed membership, and sample freshness distinct.",
+      "Do pair status color with explicit text and preserve full text contrast in stale samples.",
+      "Do retain the table’s columns and its keyboard-focusable horizontal scroll region on narrow screens.",
+      "Do keep token entry labelled, clear the submitted field, and preserve memory-only authentication.",
+      "Do describe downloads as status observations and the change list as current-tab history."
+    ],
+    "donts": [
+      "Don’t infer available quorum or linearizable status from member counts, leader color, or a successful observation request.",
+      "Don’t dim cached data or replace a stale timestamp with a fresh-looking paused label.",
+      "Don’t hide the connection form merely because an earlier sample exists after authentication fails.",
+      "Don’t introduce remote fonts, decorative imagery, or management controls into this read-only page.",
+      "Don’t present the bounded current-tab change list as durable cluster audit history."
+    ]
+  }
+}

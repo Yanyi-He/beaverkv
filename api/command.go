@@ -64,24 +64,29 @@ func (c Command) Validate() error {
 type Code string
 
 const (
-	OK              Code = "ok"
-	NotFound        Code = "not_found"
-	VersionMismatch Code = "version_mismatch"
-	RequestConflict Code = "request_conflict"
-	StaleRequest    Code = "stale_request"
-	InvalidRequest  Code = "invalid_request"
-	Unavailable     Code = "unavailable"
+	OK                Code = "ok"
+	NotFound          Code = "not_found"
+	VersionMismatch   Code = "version_mismatch"
+	RequestConflict   Code = "request_conflict"
+	StaleRequest      Code = "stale_request"
+	InvalidRequest    Code = "invalid_request"
+	Unavailable       Code = "unavailable"
+	NotLeader         Code = "not_leader"
+	ResourceExhausted Code = "resource_exhausted"
+	Unauthorized      Code = "unauthorized"
 )
 
 // Result describes the original request outcome, including on a deduplicated
 // retry. A successful mutation's version is its applied log index; zero means
 // that the key is absent. Deletion returns its deletion index with Found=false.
 type Result struct {
-	Code     Code   `json:"code"`
-	Key      string `json:"key,omitempty"`
-	Value    string `json:"value,omitempty"`
-	Version  uint64 `json:"version"`
-	Found    bool   `json:"found"`
-	Modified bool   `json:"modified"`
-	Message  string `json:"message,omitempty"`
+	Code          Code   `json:"code"`
+	Key           string `json:"key,omitempty"`
+	Value         string `json:"value,omitempty"`
+	Version       uint64 `json:"version"`
+	Found         bool   `json:"found"`
+	Modified      bool   `json:"modified"`
+	Message       string `json:"message,omitempty"`
+	LeaderID      uint64 `json:"leader_id,omitempty"`
+	LeaderAddress string `json:"leader_address,omitempty"`
 }

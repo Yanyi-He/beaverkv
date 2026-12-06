@@ -2,7 +2,9 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -15,6 +17,61 @@ func TestRejectsInvalidEndpoints(t *testing.T) {
 		if _, err := New(endpoint); err == nil {
 			t.Fatalf("accepted endpoint %q", endpoint)
 		}
+	}
+}
+func TestLostReplyThenAdmissionErrorPreservesAmbiguousOutcome(t *testing.T) {
+	first, second := make(chan []byte, 1), make(chan []byte, 1)
+	dropped := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		first <- body
+		connection, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		_ = connection.Close()
+	}))
+	defer dropped.Close()
+	saturated := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		second <- body
+		w.WriteHeader(429)
+		_ = json.NewEncoder(w).Encode(api.Result{Code: api.ResourceExhausted})
+	}))
+	defer saturated.Close()
+	sdk, err := NewCluster([]string{dropped.URL, saturated.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sdk.Close()
+	_, err = sdk.Put(context.Background(), api.Request{ClientID: "ambiguous", RequestID: 1}, "k", "v")
+	var response *ResponseError
+	if !errors.As(err, &response) || !response.MayHaveCommitted {
+		t.Fatalf("lost ambiguous outcome: %v", err)
+	}
+	if string(<-first) != string(<-second) {
+		t.Fatal("changed payload/identity while retrying")
+	}
+}
+func TestUnconfiguredLeaderHintCannotReceiveCredentials(t *testing.T) {
+	unexpected := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Error("followed an unconfigured leader hint") }))
+	defer unexpected.Close()
+	follower := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(503)
+		_ = json.NewEncoder(w).Encode(api.Result{Code: api.NotLeader, LeaderID: 99, LeaderAddress: unexpected.URL, Message: "transient hint"})
+	}))
+	defer follower.Close()
+	expected := api.Result{Code: api.OK, Key: "k", Value: "v", Version: 9, Found: true, Modified: true}
+	leader := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _ = json.NewEncoder(w).Encode(expected) }))
+	defer leader.Close()
+	sdk, err := NewCluster([]string{follower.URL, leader.URL}, WithBearerToken("unit-test-token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sdk.Close()
+	got, err := sdk.Put(context.Background(), api.Request{ClientID: "hint", RequestID: 1}, "k", "v")
+	if err != nil || got != expected {
+		t.Fatalf("stale hint fields contaminated result: %+v %v", got, err)
 	}
 }
 
