@@ -1,14 +1,21 @@
 # API v1
 
-The current server implements a single-process, memory-only command interface.
-The command/result contract is shared by the future Raft adapter. Requests and
-responses are JSON. Keys and values are UTF-8 strings, not arbitrary binary data.
+Raft mode implements durable fixed-membership replication. All fresh KV commands,
+including GET, pass through majority commit and ordered state-machine application.
+The explicit standalone mode remains ephemeral. Requests and responses are JSON;
+keys and values are UTF-8 strings, not arbitrary binary data.
 
 ## Health
 
-`GET /healthz` returns process health, version, mode, and capabilities. HTTP 200
-means this standalone process can serve its development API. It is not a Raft
-readiness/quorum check. `raft` and `durable` are both `false` in v0.1.
+`GET /healthz` returns public process health, version, mode, and capabilities.
+Raft mode reports `raft=true`, `durable=true`; a stopped/poisoned node is unhealthy.
+It is not a quorum check. Authenticated `/readyz` returns 200 only for a leader
+with a current-term committed prefix and recent majority contact. Followers
+return 503 readiness while remaining healthy.
+
+Secure mode uses HTTPS and `Authorization: Bearer <client-token>`. `/v1/status`,
+`/v1/cluster`, `/metrics`, commands, readiness, and backups require authentication.
+The static `/ui/` shell is public and carries no credentials or cluster data.
 
 ## Submit a command
 
@@ -39,9 +46,9 @@ malformed JSON, trailing JSON values, invalid commands, and unsupported media
 types are rejected before proposing. API clients must send uint64 values exactly;
 JavaScript clients need care above `Number.MAX_SAFE_INTEGER`.
 
-All four commands, including GET, share the proposal path. There is deliberately
-no `GET /v1/kv` local-read shortcut. In this version proposals serialize within
-one process; the future adapter must wait for a Raft log commit and ordered apply.
+All four commands share the proposal path; there is no follower/local-read
+shortcut. A nonleader returns 503 `not_leader` with `leader_id` and, when known,
+`leader_address`. Hints are advisory and must be checked against configured origins.
 
 ## Results and versions
 
@@ -73,7 +80,10 @@ A successful create-if-absent in a fresh process returns:
 | 409 | `request_conflict` | Latest request identity reused with different payload |
 | 409 | `stale_request` | Request ID older than this client's latest result |
 | 400 / 413 / 415 | `invalid_request` | Invalid command, oversized body, or wrong media type |
-| 503 | `unavailable` | Proposer could not complete; outcome may be unknown |
+| 401 | `unauthorized` | Missing/invalid API bearer token |
+| 429 | `resource_exhausted` | HTTP/proposal admission or deterministic state/session budget |
+| 503 | `not_leader` | Route the identical logical request to a configured leader origin |
+| 503 / 504 | `unavailable` | Stopped/failed proposer or deadline; outcome may be unknown |
 
 Routing errors such as 404/405 from the HTTP multiplexer are not command results.
 
@@ -86,9 +96,17 @@ Request ID gaps are allowed; IDs must increase across new requests.
 The machine caches only the latest command/result for each client, including
 missing GETs and failed CAS. Lower IDs are rejected rather than executed again.
 A retry of a GET returns the original observation. To observe current state,
-issue a new logical GET with a new ID. Session eviction is not implemented;
-new client IDs grow the session map. Both data and sessions disappear on restart.
-Durable deduplication requires the M2/M5 persistence and snapshot work.
+issue a new logical GET with a new ID. Sessions survive WAL replay, snapshots,
+failover, backup, and restore in Raft mode. Standalone restart discards them.
+
+Session count and logical state bytes are bounded (defaults 10,000 and 16 MiB).
+There is no silent session eviction. Use a bounded pool of long-lived IDs, one
+logical request in flight each, and manage sequences across client restarts.
+An unknown identity rejected at admission is not registered and causes no KV side
+effect; retries may be admitted later. Once admitted, a state-budget failure is
+cached after rolling back the mutation. An admission rejection does not resolve
+an earlier ambiguous attempt. The SDK marks that history on
+`ResponseError.MayHaveCommitted`; keep the same identity until a definitive result.
 
 ## Go SDK
 
@@ -112,6 +130,13 @@ _ = result.Version
 
 Imports: standard `context`, `errors`, plus `github.com/Yanyi-He/beaverkv/api` and
 `github.com/Yanyi-He/beaverkv/client`. SDK methods are `Put`, `Get`, `Delete`,
-`CompareAndSwap`, and `Do` (explicit command). Use a context deadline; the HTTP
-client additionally caps a call at five seconds. There is no automatic retry or
-leader redirect following in this version.
+`CompareAndSwap`, and `Do` (explicit command). `New` is single-attempt;
+`NewCluster([]string{...}, options...)` retries transient failures across configured
+origins with the identical command identity/payload. Options include `WithTLSConfig`
+and `WithBearerToken`. Arbitrary hints and HTTP redirects are never followed.
+Call `Close` to release idle connections.
+
+Use a context deadline for the entire operation; otherwise the SDK supplies five
+seconds. Cluster command attempts are capped at one second. 401/404/409/429 return
+immediately. `Status` is observational; `Backup` establishes a majority barrier
+and validates its checksummed envelope. See [operations](OPERATIONS.md).

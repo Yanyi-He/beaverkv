@@ -1,8 +1,8 @@
 # Contributing
 
-BeaverKV is a learning project with a hand-written Raft implementation planned.
-The initial version intentionally supplies a working KV boundary and contracts
-without implementing consensus. Please work one roadmap milestone at a time.
+BeaverKV has a hand-written fixed-membership Raft core. Work in small, reviewable
+changes with explicit invariants and failure evidence. Do not substitute local
+reads for consensus or count online members as log replication evidence.
 
 ```sh
 make fmt
@@ -16,6 +16,7 @@ histories replayable. Never infer commit from a timer or an online-node count.
 For a new dependency, explain why the standard library is insufficient.
 
 Use a branch and a pull request for subsequent work. The CI workflow checks
-formatting, vet, race tests, binary builds, and the Docker development image.
+formatting, vet, race tests, real-process crash/recovery, builds, container volume
+recovery, browser behavior, fuzz smoke campaigns, and known vulnerabilities.
 
 Protocol baseline: [Raft paper, Figure 2 and sections 5–7](https://raft.github.io/raft.pdf).

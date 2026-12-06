@@ -1,13 +1,10 @@
 # BeaverKV development instructions
 
-- Preserve the learning goal: the owner intends to hand-write Raft. Unless the
-  user explicitly asks for a particular core algorithm, limit changes to
-  contracts, test harnesses, deployment, documentation, or review. Do not fill
-  all Election/Replication/Commit/Persistence TODOs in one pass or replace them
-  with HashiCorp Raft/etcd raft.
-- v0.1 is an ephemeral single-process scaffold. Keep its limitations visible in
-  README, startup output, deployment examples, and `/healthz` until real cluster
-  tests justify capability changes. Stubs return explicit errors.
+- The owner requested completion beyond v0.1. Implement the hand-written core in
+  verifiable layers; do not replace it with HashiCorp Raft/etcd raft. Preserve
+  previously shipped retry semantics.
+- Capability claims must match failure tests. Do not describe the implementation
+  as production proven merely because implementation or CI is complete.
 - Route all KV commands through Proposer; do not add a follower/local read bypass
   while claiming linearizability. Deduplication must be deterministic and include
   the request payload and original result, including failed CAS and reads.

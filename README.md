@@ -2,160 +2,140 @@
 
 [![CI](https://github.com/Yanyi-He/beaverkv/actions/workflows/ci.yml/badge.svg)](https://github.com/Yanyi-He/beaverkv/actions/workflows/ci.yml)
 [![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8)](https://go.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A Go learning project for a hand-written Raft key-value database, with a future
-focus on distributed configuration and control-plane coordination.
+A fixed-membership Raft key-value service for configuration and control-plane
+coordination. The consensus core is written in Go without an existing Raft library.
 
-**v0.1.0 is a runnable scaffold: one process, in-memory data, no Raft or durable
-storage yet.** Election, replication, commit, WAL, and snapshot code are explicit
-TODOs. No existing Raft library is used. The owner will implement these modules
-incrementally against failure tests and the [original paper](https://raft.github.io/raft.pdf).
+**v0.2 is a deployment candidate, not a production-proven database.** It now runs
+real independent members with durable state, majority replication, logged reads,
+snapshots, authenticated transport, and crash/recovery tests. Independent review,
+extended fault campaigns, capacity testing, and an operating history remain
+release gates; see [production readiness](docs/PRODUCTION.md).
 
+## Implemented
 
-
-## What works today
-
-| Area | v0.1.0 status |
+| Capability | Behavior |
 | --- | --- |
-| `Put`, `Get`, `Delete`, `CompareAndSwap` | Working in the standalone memory adapter |
-| Versions / retry identities | Monotonic local apply indexes; latest-request deduplication per client |
-| HTTP API, Go SDK, CLI | Working; all commands share the proposer path |
-| Verification | Deterministic replay, API/CLI tests, race detector, concurrent CAS |
-| Development | Makefile, nonroot Docker image, one-process Compose, GitHub Actions |
-| Raft / peer RPC | Types, interfaces, `.proto` draft, error-returning stubs |
-| WAL / recovery / snapshots | Contracts and implementation milestones only |
-| Visualizer / operator / COAN integration | Design notes only |
+| KV | Put / Get / Delete / versioned CompareAndSwap |
+| Election | Randomized timeout, durable voting, log freshness, higher-term step-down, check-quorum |
+| Replication | Prefix matching, conflict repair, per-peer nextIndex / matchIndex, bounded batches |
+| Commit / reads | Current-term majority rule; all fresh GETs pass through commit and ordered apply |
+| Persistence | fsynced CRC32C WAL, checksummed frame headers, exclusive directory lock, identity binding |
+| Recovery | Durable commit boundary, torn-tail repair, visible checksum failure, snapshot restoration |
+| Snapshots | Atomic checkpoint/compaction, InstallSnapshot, retained suffix, versions and retry sessions |
+| Client | Configured-endpoint failover with identical request identity; typed errors and deadlines |
+| Security | TLS 1.3, peer mTLS with node identity, separate API/peer tokens, strict configuration |
+| Operations | Status/readiness, Prometheus metrics, consistent backup, offline verify, new-cluster restore |
+| UI | Embedded read-only cluster page with real peer observations and stale/error states |
+| Deployment | Nonroot image, isolated three-member Compose, independent persistent volumes |
 
-Restarting the server loses both values and retry sessions. There is no
-multi-node consistency, crash recovery, lease, watch, fencing, TLS, or auth in
-this version. Use this scaffold for local experiments with noncritical data.
+Membership is fixed. There is no Lease, Watch, dynamic reconfiguration, ReadIndex,
+multi-key transaction, RBAC, or automatic session expiration. These are explicit
+scope limits rather than placeholder implementations. Go runtime code is
+standard-library-only; Node/Playwright are optional UI test dependencies.
 
-## Run locally
+## Start a secure local cluster
 
-Requirements: Go 1.26+; `make` for the convenience commands. Runtime code uses
-only the standard library, so there is intentionally no `go.sum`.
-
-```sh
-git clone https://github.com/Yanyi-He/beaverkv.git
-cd beaverkv
-make check
-make run
-```
-
-In another terminal, from the repository root:
+Requires Go 1.26+, `make`, and Linux or macOS. Use a current patched toolchain.
 
 ```sh
-./bin/beaverkv-client put stream/max_resolution 1080p
-./bin/beaverkv-client get stream/max_resolution
-./bin/beaverkv-client cas stream/max_resolution 1 720p
-./bin/beaverkv-client delete stream/max_resolution
-curl http://127.0.0.1:7070/healthz
+make build
+./bin/beaverkv-operator init -out data/secure -cluster-id beaverkv-local
 ```
 
-The CAS example assumes a fresh process and the exact preceding commands. In
-general, pass the version returned by `Put` or `Get`. Version `0` creates a key
-only if it is absent. Empty values are valid; inspect `found` to detect presence.
-
-The server requires an explicit `-mode=standalone`. `-mode=raft` fails instead
-of starting an imitation cluster. `/healthz` reports the actual capability:
-
-```json
-{"status":"ok","version":"0.1.0","mode":"standalone-memory","raft":false,"durable":false}
-```
-
-## Retry a logical request
+Start one command in each of three terminals:
 
 ```sh
-./bin/beaverkv-client -client-id=demo -request-id=1 put flags/recommendations enabled
-./bin/beaverkv-client -client-id=demo -request-id=1 put flags/recommendations enabled
-./bin/beaverkv-client -client-id=demo -request-id=2 get flags/recommendations
+./bin/beaverkv-server -config data/secure/node-1.json
+./bin/beaverkv-server -config data/secure/node-2.json
+./bin/beaverkv-server -config data/secure/node-3.json
 ```
 
-The second command returns the original result without changing the value or
-its version. Keep one request in flight per client ID. Only the latest result
-per client is cached: reusing an ID with different content returns
-`request_conflict`; retrying an older ID returns `stale_request`. Replayed GETs
-return their original observation; a fresh read needs a new request ID.
+`init` generates a private local CA, node certificates, owner-only secret files,
+and node configs. Its certificates expire after three months and cover local
+addresses. Use your organization's PKI and host SANs for a remote deployment.
+The output directory must be empty. Keys and runtime data are Git-ignored.
 
-Without `-client-id`, each CLI invocation creates a new random ID. On an ambiguous
-transport error the CLI prints its identity so that the same command can be
-retried explicitly. The SDK does not retry automatically.
+In another terminal:
 
-## Docker
+```sh
+./bin/beaverkv-client \
+  -endpoints=https://127.0.0.1:7071,https://127.0.0.1:7072,https://127.0.0.1:7073 \
+  -ca=data/secure/ca.crt -token-file=data/secure/client.token \
+  put config/quality 1080p
+```
+
+Use the same flags with `get config/quality`, `cas config/quality <returned-version>
+720p`, `delete config/quality`, or `status`. Versions are log indexes, so the first
+write is not necessarily version 1. CAS version 0 means create-if-absent.
+
+Open [the local operations page](https://127.0.0.1:7071/ui/) after trusting the
+generated CA in your development browser. Paste the client token when prompted.
+The UI keeps credentials in memory only. Status is observational, not a
+linearizable KV read or a proof of quorum from online-member counts.
+
+## Three containers
 
 ```sh
 make docker-up
-docker compose -f deploy/compose.yml exec standalone /usr/local/bin/beaverkv-client put quality 1080p
+./bin/beaverkv-client -endpoints=http://127.0.0.1:7071,http://127.0.0.1:7072,http://127.0.0.1:7073 put quality 1080p
 make docker-down
 ```
 
-Compose publishes port 7070 on loopback and starts one ephemeral process. See
-[deployment notes](deploy/README.md). It is not a three-node cluster.
+Compose is an explicitly **insecure development** configuration: client ports
+bind to loopback, peer ports stay on a private Docker network, and each member
+owns a named volume. `down` preserves data. See [deployment](deploy/README.md)
+for TLS deployment, failure controls, and the distinction between stopping and
+deliberately deleting volumes.
 
-## Architecture
+The original memory-only mode remains available with `make run`; it is neither
+replicated nor durable and is labeled accordingly.
 
-```text
-CLI / Go SDK
-     │ HTTP/JSON: all four commands, including GET
-     ▼
-HTTP handler ──▶ Proposer ──▶ Standalone (v0.1)
-                                │ serialized local apply index
-                                ▼
-                         deterministic KV machine
-                         values + versions + sessions
+## Retry identities
 
-Future proposer: hand-written Raft ──▶ durable WAL + peer RPC
-                                      │ majority commit, ordered apply
-                                      ▼
-                               the same KV machine
+Every command carries a stable `client_id` and an increasing `request_id`.
+Retries reuse both IDs and the identical payload. `client.NewCluster` retries
+transient failures only against configured origins; `client.New` makes a single
+attempt. A timeout may have an unknown outcome.
+
+The state machine retains the latest command digest/result per client, including
+reads and failed CAS, through snapshots and restart. Older IDs are rejected;
+latest-ID payload changes conflict. A retried GET returns its original result;
+use a new ID for a fresh read. Keep one logical request in flight per client ID.
+Sessions are bounded and never silently evicted; use a stable, bounded set of
+long-lived client IDs. See [the API contract](docs/API.md) for resource admission
+and client lifecycle limitations.
+
+## Verify
+
+```sh
+make check                              # fmt, vet, race tests, builds, real-process TLS test
+go test ./internal/storage -run '^$' -fuzz FuzzWALRecovery -fuzztime 10s
+go test ./internal/statemachine -run '^$' -fuzz FuzzDeterministicSnapshotReplay -fuzztime 10s
+python3 scripts/docker_smoke.py          # disposable Compose crash/recovery test
+cd visualizer && npm ci && npx playwright install chromium && npm test
 ```
 
-The future Raft proposer must acknowledge a command only after commit and
-application. New reads initially go through the log as well. There is no local
-follower-read endpoint. Full boundaries and invariants are in
-[architecture](docs/ARCHITECTURE.md).
+The real-process test SIGKILLs members, checks minority-read rejection and full
+restart recovery, validates a bounded concurrent history against an independent
+sequential model, and restores a checksummed backup into a new TLS cluster. This
+is substantial test evidence, not a proof of all possible schedules.
 
-## Repository layout
+`make bench` measures the state machine only, excluding replication, networking,
+and fsync. Do not describe that microbenchmark as database throughput.
 
-```text
-api/                    Shared command/result contract and validation
-cmd/server/             HTTP process, explicit mode, graceful shutdown
-cmd/client/             CLI for Put/Get/Delete/CAS
-client/                 Go SDK with explicit client/request IDs
-internal/raft/          State/RPC types; election/replication/commit/snapshot TODOs
-internal/storage/       WAL and recovery contracts; no disk implementation
-internal/statemachine/  Deterministic KV, versions, request deduplication
-internal/server/        HTTP handler and serialized standalone adapter
-proto/                  Draft peer RPC schema; no generated service
-operator/               Future cluster operations boundary
-deploy/                 Dockerfile and standalone Compose
-tests/                  API integration tests and future failure-test checklist
-benchmarks/             Local state machine microbenchmark
-visualizer/             Teaching/live visualizer plan; no UI yet
-docs/                   API, architecture, implementation roadmap, COAN plan
-```
+## Layout and operations
 
-## Development path
+`cmd/` contains server, client, and operator. `internal/raft` owns consensus;
+`storage` owns durability; `statemachine` owns deterministic execution;
+`transport` owns peer HTTP RPC; `server` owns the API. `visualizer/` is embedded
+directly into the binary. `proto/` records an unused gRPC migration sketch, not
+the active transport.
 
-1. **M0 — scaffold (this version):** runnable command boundary and tests.
-2. **M1 — election:** term, votes, randomized timeouts, heartbeat, fake clock/network.
-3. **M2 — persistence:** durable term/vote/log and crash recovery.
-4. **M3 — replication:** AppendEntries, conflict repair, nextIndex/matchIndex.
-5. **M4 — commit and reads:** current-term quorum rule, ordered apply, logged GET,
-   real three-process failover tests and linearizability histories.
-6. **M5 — snapshots:** durable compaction, InstallSnapshot, session restoration.
-7. **M6 — tooling:** live visualizer and experimental COAN configuration adapter.
+Read [architecture](docs/ARCHITECTURE.md), [operations and recovery](docs/OPERATIONS.md),
+[production gates](docs/PRODUCTION.md), [中文实现进度](docs/ROADMAP.md), and
+[COAN integration](docs/COAN.md). MIT licensed.
 
-Run `make check` before committing. `make bench` measures only local state machine
-operations, excluding replication, fsync, and HTTP. Read
-[CONTRIBUTING](CONTRIBUTING.md), [API](docs/API.md), and
-[COAN integration notes](docs/COAN.md) for the next step.
-
-## References
-
-- [Raft website and original paper](https://raft.github.io/)
-- [Raft dissertation, client interaction and snapshots](https://github.com/ongardie/dissertation/blob/master/online.pdf)
-
-MIT licensed. This is an educational implementation in progress; its current
-feature table is the source of truth for what has actually been built.
+Protocol references: [Raft paper](https://raft.github.io/raft.pdf),
+[Ongaro dissertation](https://github.com/ongardie/dissertation/blob/master/online.pdf).

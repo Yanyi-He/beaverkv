@@ -1,0 +1,26 @@
+{
+  "id": 3,
+  "cluster_id": "beaverkv-compose-dev",
+  "listen": "0.0.0.0:7070",
+  "peer_listen": "0.0.0.0:9090",
+  "data_dir": "/data",
+  "members": [
+    {
+      "id": 1,
+      "address": "http://node1:9090",
+      "client_address": "http://node1:7070"
+    },
+    {
+      "id": 2,
+      "address": "http://node2:9090",
+      "client_address": "http://node2:7070"
+    },
+    {
+      "id": 3,
+      "address": "http://node3:9090",
+      "client_address": "http://node3:7070"
+    }
+  ],
+  "insecure_dev": true,
+  "snapshot_threshold": 64
+}

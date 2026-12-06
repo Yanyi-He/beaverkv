@@ -20,13 +20,33 @@ type record struct {
 // Machine has no clock, randomness, disk IO, or network IO. It is intentionally
 // not safe for concurrent use; a single apply loop owns it.
 type Machine struct {
-	values      map[string]record
-	sessions    map[string]session
-	lastApplied uint64
+	values       map[string]record
+	sessions     map[string]session
+	lastApplied  uint64
+	maxBytes     int
+	maxSessions  int
+	logicalBytes int
 }
 
 func New() *Machine {
-	return &Machine{values: make(map[string]record), sessions: make(map[string]session)}
+	return NewWithLimits(16<<20, 10000)
+}
+func NewWithLimits(maxBytes, maxSessions int) *Machine {
+	return &Machine{values: make(map[string]record), sessions: make(map[string]session), maxBytes: maxBytes, maxSessions: maxSessions}
+}
+func valueCost(key string, r record) int { return len(key) + len(r.value) + 64 }
+func sessionCost(id string, s session) int {
+	return len(id) + len(s.Result.Key) + len(s.Result.Value) + len(s.Result.Message) + 128
+}
+func exhausted(key string) api.Result {
+	return api.Result{Code: api.ResourceExhausted, Key: key, Message: "state machine resource budget exceeded"}
+}
+func (m *Machine) ApplyNoop(index uint64) error {
+	if index == 0 || index != m.lastApplied+1 {
+		return ErrOutOfOrder
+	}
+	m.lastApplied = index
+	return nil
 }
 
 func (m *Machine) LastApplied() uint64 { return m.lastApplied }
@@ -44,8 +64,41 @@ func (m *Machine) Apply(index uint64, c api.Command) (api.Result, error) {
 	if result, found := m.previous(c); found {
 		return result, nil
 	}
+	oldSession, known := m.sessions[c.ClientID]
+	oldSessionCost := 0
+	if known {
+		oldSessionCost = sessionCost(c.ClientID, oldSession)
+	}
+	// Reserve the smallest cached rejection before allowing any side effect.
+	// An admission rejection never registers a client or executes its command.
+	if (!known && len(m.sessions) >= m.maxSessions) || m.logicalBytes-oldSessionCost+sessionCost(c.ClientID, session{Result: exhausted(c.Key)}) > m.maxBytes {
+		return exhausted(c.Key), nil
+	}
+	before, existed := m.values[c.Key]
+	beforeCost := 0
+	if existed {
+		beforeCost = valueCost(c.Key, before)
+	}
 	result := m.execute(index, c)
-	m.sessions[c.ClientID] = session{command: c, result: result}
+	after, exists := m.values[c.Key]
+	afterCost := 0
+	if exists {
+		afterCost = valueCost(c.Key, after)
+	}
+	next := session{RequestID: c.RequestID, Digest: digest(c), Result: result}
+	cost := m.logicalBytes + afterCost - beforeCost + sessionCost(c.ClientID, next) - oldSessionCost
+	if cost > m.maxBytes {
+		if existed {
+			m.values[c.Key] = before
+		} else {
+			delete(m.values, c.Key)
+		}
+		next.Result = exhausted(c.Key)
+		result = next.Result
+		cost = m.logicalBytes + sessionCost(c.ClientID, next) - oldSessionCost
+	}
+	m.logicalBytes = cost
+	m.sessions[c.ClientID] = next
 	return result, nil
 }
 

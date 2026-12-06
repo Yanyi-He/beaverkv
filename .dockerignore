@@ -6,3 +6,11 @@ coverage.out
 *.log
 .env*
 .DS_Store
+**/node_modules
+**/test-output
+.impeccable
+backups
+beaverkv-backup*.json
+**/*.key
+**/*.pem
+**/*.token

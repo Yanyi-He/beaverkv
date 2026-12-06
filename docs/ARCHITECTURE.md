@@ -1,91 +1,110 @@
-# Architecture and correctness boundaries
+# Architecture
 
-## Current executable path
-
-`cmd/server` → HTTP validation → `server.Proposer` → `server.Standalone` →
-`statemachine.Machine.Apply(localIndex, command)` → JSON response.
-
-The standalone mutex serializes all operations, including reads. The machine
-uses deterministic map operations and never consults wall-clock time, randomness,
-disk, or the network. It owns values, positive versions, client sessions, and
-`lastApplied`. The caller owns scheduling and must supply contiguous indexes.
-
-An invalid command or out-of-order index is a caller error and does not advance
-the machine. A valid command advances `lastApplied` even if it produces a missing
-key, failed CAS, stale identity, or cached result. Every replica must make the
-same decision for the same committed input. Consensus no-op entries will need an
-explicit index-advance path when the M4 apply loop is implemented.
-
-This is useful scaffolding for testing a future replicated state machine. It
-currently provides no replication or durability. The standalone mutex is not a
-distributed lock, and restarting the process resets its indexes and sessions.
-
-## Planned replicated path
+## Request and commit path
 
 ```text
-client command (including GET)
-  → leader checks request / proposes an entry
-  → leader durably appends, sends AppendEntries to configured members
-  → followers validate prefix and durably append before acknowledging
-  → leader applies the current-term majority commit rule
-  → committed entries are applied in order
-  → the matching state machine result reaches the waiting client
+Go SDK / CLI
+  → authenticated HTTP command
+  → leader validates, bounds admission, and fsyncs a new entry
+  → one replication worker per peer sends AppendEntries
+  → followers check the prefix and fsync before acknowledging
+  → leader commits a majority-replicated index from its current term
+  → durable commit boundary is saved, then entries are applied in order
+  → the original deterministic result is returned to the caller
 ```
 
-This follows the [Raft paper, Figure 2 and section 5](https://raft.github.io/raft.pdf).
-The actual implementation is deliberately absent. In particular, counting online
-processes is not a replacement for a quorum of matching durable log entries.
+GET follows the same path. A new leader first appends a current-term no-op.
+Follower APIs return a typed `not_leader` result with a routing hint. The SDK
+uses that hint only when it matches a configured origin. It never forwards
+credentials to an arbitrary URL or follows HTTP redirects.
 
-## Module contracts
+## Ownership and concurrency
 
-| Module | Owns | Must not own |
-| --- | --- | --- |
-| `api` | Serializable commands, results, structural validation | Consensus decisions |
-| `client` | Context/deadline, wire calls, typed response errors | Hidden retries with new identities |
-| `internal/server` | HTTP boundary; temporary standalone proposer | Follower read shortcuts |
-| `internal/raft` | Terms, voting, role transitions, log matching, commit/apply scheduling | HTTP or KV business logic |
-| `internal/storage` | Atomic durable batches, corruption policy, recovery | Guessing that appended means committed |
-| `internal/statemachine` | Ordered deterministic KV execution and deduplication | Timeouts, peer RPCs, disk IO |
-| `proto` / transport adapter | Encode and carry peer messages | Vote or commit decisions |
+`raft.Node.mu` serializes protocol transitions, storage writes, and application.
+Network IO runs outside the lock. Per-peer replication workers bound outstanding
+AppendEntries to one per member. Election RPCs are deadline-bound; replies are
+ignored when their campaign/term is stale. Higher-term replies force a durable
+step-down. Check-quorum steps down a leader that has lost recent majority contact.
 
-The Raft node currently has immutable configuration and error-returning stubs.
-Its constructor does not start a consensus group. RPC types and `.proto` are
-contracts only; no listeners or generated gRPC bindings are installed.
+The deliberately simple synchronous apply path favors auditable ordering over
+throughput. Large snapshot serialization or a slow fsync can delay protocol work;
+timeouts must account for disk and network latency. There is no pre-vote, group
+commit, pipelined replication, or ReadIndex optimization in this release.
 
-## Invariants for subsequent milestones
+## Durable storage
 
-- **Election:** term never decreases; at most one durable vote per term; a
-  candidate's log must satisfy the freshness rule; a higher term forces step-down.
-- **Persistence:** recover `currentTerm`, `votedFor`, and the durable log. A success
-  reply follows stable storage. Torn tails and checksum corruption need explicit,
-  different recovery policies; acknowledged data must not be silently discarded.
-- **Replication:** matching index/term prefixes agree; repair only conflicting
-  uncommitted suffixes. Never truncate a committed entry.
-- **Commit:** count fixed membership. Advance a leader's commit index from quorum
-  evidence only when the candidate index belongs to its current term. This also
-  commits earlier entries; an older-term entry alone is insufficient.
-- **Apply:** ordered, once per log index; return a proposal's result after apply.
-  Invalid committed inputs are fatal bugs, not requests to silently skip.
-- **Reads:** fresh GETs initially use the same log/commit/apply path. ReadIndex is
-  a separate future optimization requiring a current-term leadership barrier.
-- **Retries:** identify logical commands by client/request IDs and payload;
-  preserve original results. Snapshot sessions together with values and versions.
-- **Recovery:** log tail is not `commitIndex`. Restore a valid snapshot and learn
-  commit progress through the protocol before replaying an uncommitted suffix.
-- **Compaction:** install or write a complete durable snapshot before discarding
-  the log prefix needed to reconstruct state.
+Each process exclusively locks one data directory. `identity.json` binds that
+directory to its node ID and the hash of cluster ID, voting member IDs, protocol
+version, and deterministic state-machine limits. Changing those in place fails
+startup. Addresses and timing parameters are operational configuration; they
+do not change voting membership.
 
-Client session behavior is based on the discussion of duplicate suppression in
-[the Raft dissertation, section 6.3](https://github.com/ongardie/dissertation/blob/master/online.pdf),
-with an explicit latest-only cache and stale-ID rejection in this scaffold.
+The `wal` file starts with `BKVWAL02`. A frame contains a 32-bit payload length,
+payload CRC32C, header CRC32C, and a JSON batch of HardState and a log suffix.
+HardState persists term, vote, and commitIndex. A successful Save includes fsync.
+Log replacement must retain committed entries, and recovered commitIndex cannot
+exceed the validated durable log. Recovery never equates log tail with commit.
 
-## Initial scope decisions
+An incomplete final header/payload is truncated to the last complete frame and
+fsynced. A complete bad header, checksum, or invalid state fails startup. Header
+checksums prevent a corrupt length field from masquerading as a partial tail.
+This assumes a local filesystem honoring fsync and atomic same-directory rename;
+filesystem/device data loss and Byzantine disk behavior are outside the model.
 
-Use Go's standard library and HTTP/JSON for the runnable client boundary. This
-keeps core work independent of code generators. Reserve a protobuf peer contract
-without selecting a production transport yet. Membership stays fixed. Values
-stay UTF-8 strings. Sessions stay unbounded until expiration semantics are designed.
+Storage errors poison the writer and stop the node. The process supervisor exits
+on the reported fatal error; it does not continue serving acknowledgements from
+memory after losing durability.
 
-WAL, snapshots, watches, leases, fencing, dynamic membership, TLS/auth, production
-operations, and ReadIndex are separate milestones. Add each capability only with
-its failure scenarios and update the README/status flags at the same time.
+## Snapshots
+
+After the configured committed-index threshold, the node serializes values,
+versions, latest client request digests/results, and lastApplied. A temporary
+checkpoint contains that snapshot plus the retained uncommitted suffix. It is
+fsynced, atomically renamed, and followed by directory fsync before the old WAL
+is closed. The old and new files each describe a recoverable state.
+
+A lagging follower receives InstallSnapshot over authenticated peer RPC. It
+validates the state and metadata before durable installation, retains a compatible
+suffix only when the boundary term matches, and restores the machine atomically.
+An older snapshot cannot roll back an already committed state. Snapshot payloads
+are bounded; transfer is whole-message, not chunked.
+
+## Deterministic KV and sessions
+
+The state machine has no clock, randomness, IO, or internal concurrency. Apply
+requires contiguous indexes. No-ops advance indexes explicitly. Successful writes
+use their apply index as a global positive version; delete/recreate cannot reuse
+an earlier positive version.
+
+Sessions retain a SHA-256 digest of the latest full command and its result. Equal
+identity/payload returns that result, lower IDs are stale, and altered latest
+payload conflicts. Failed CAS and reads are cached too. Snapshot/recovery preserve
+these semantics. One client may have one logical request in flight.
+
+A logical byte budget and session-count limit bound replicated state admission.
+An unregistered client rejected at admission receives no session and causes no KV
+side effect; it may retry after capacity is available. An admitted command that
+would exceed the state budget is rolled back and its rejection is cached when
+reserved capacity permits. Limits are deterministic and bound into cluster identity.
+They are logical accounting, not an exact Go heap limit.
+
+## Security and observations
+
+Client and peer listeners are separate. Secure mode requires TLS 1.3, a CA,
+node-specific certificate/key, and distinct owner-only client/peer token files.
+Peer mTLS CommonName must match `beaverkv-node-<sender-id>`; membership, sender
+fields, and cluster fingerprint are checked before protocol mutation. HTTP
+insecure development mode must be selected explicitly in configuration.
+
+`/healthz` reports process capability/health. `/readyz` reports leader readiness
+from a current-term commit and recent majority contact. Neither replaces the
+proposal path for a linearizable read. `/v1/cluster` samples peers through the
+authenticated RPC transport and may legitimately contain mixed-time observations.
+The browser renders those observations, failures, and stale data honestly.
+
+## Scope
+
+The failure model is crash/recovery and unreliable networks with authenticated,
+non-Byzantine members. Fixed membership, UTF-8 string values, bounded long-lived
+clients, and control-plane workloads are intentional constraints. See
+[production gates](PRODUCTION.md) for what the current tests do not establish.

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeaverKV · Cluster overview</title><link rel="stylesheet" href="styles.css"><script src="app.js" defer></script></head>
+<body>
+ <header class="site-header"><a href="/ui/" class="brand"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6h18v4H3zm0 8h18v4H3z" fill="currentColor"/><path d="M7 3v18M17 3v18" stroke="currentColor" stroke-width="2"/></svg>BeaverKV</a><span>Cluster operations</span><span class="readonly">Read only</span></header>
+ <main>
+  <section class="page-heading"><div><h1>Cluster overview</h1><p>Inspect consensus and replication across your configured members.</p></div><button id="export" class="secondary" disabled>Download status</button></section>
+  <section class="connection" aria-labelledby="connection-title"><div><h2 id="connection-title">Connect to this cluster</h2><p>The token stays in this tab’s memory. Use an empty token only for an insecure development cluster.</p></div><form id="connect-form"><label for="token">Client token</label><div class="input-group"><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your client token"><button id="connect">Connect</button></div></form></section>
+  <div id="notice" role="status" aria-live="polite">Waiting for a connection. No cluster data has been loaded.</div>
+  <section id="cluster" class="cluster" aria-label="Live cluster status" hidden>
+   <div class="cluster-header"><div><h2 id="cluster-name">Cluster</h2><p id="sample-time">No sample yet</p></div><div class="actions"><label class="polling"><input id="auto-refresh" type="checkbox" checked> Auto refresh</label><button id="refresh" class="secondary">Refresh</button><button id="disconnect" class="text-button">Disconnect</button></div></div>
+   <dl class="summary"><div><dt>Leader report</dt><dd id="leader">Unknown</dd></div><div><dt>Fixed membership</dt><dd id="membership">—</dd></div><div><dt>Highest observed commit</dt><dd id="commit">—</dd></div></dl>
+   <p class="scroll-hint">Scroll the table horizontally to see all measurements.</p>
+   <div class="table-wrap" tabindex="0" role="region" aria-label="Member status, scroll horizontally for all columns"><table><caption>Member reports · each row is a separate observation</caption><thead><tr><th scope="col">Member</th><th scope="col">Role</th><th scope="col">Term</th><th scope="col">Committed</th><th scope="col">Applied</th><th scope="col">Snapshot</th><th scope="col">Reported readiness</th></tr></thead><tbody id="members"></tbody></table></div>
+   <p class="footnote">Status samples are advisory. Successful KV reads and writes still require a Raft majority; visible online members alone do not establish quorum.</p>
+  </section>
+  <section id="changes" class="changes" aria-labelledby="changes-title" hidden><div class="section-heading"><h2 id="changes-title">Observed changes</h2><span>Current tab only</span></div><ol id="events"></ol></section>
+  <footer><span>BeaverKV v0.2 · Fixed-membership Raft</span><span>API: <code>/v1/command</code> · Metrics: <code>/metrics</code></span></footer>
+ </main>
+</body>
+</html>

@@ -1,28 +1,40 @@
-# Test boundary
+# Verification evidence and limits
 
-Current tests cover a deterministic machine, the HTTP API, CLI, explicit retry
-identities, and concurrent CAS in one process. `go test -race ./...` checks the
-development adapter's locking; it does not establish Raft safety.
+`make check` runs formatting, vet, race tests, binary builds, and the tagged
+three-process TLS crash/recovery test. There are no placeholder or skipped Raft
+tests counted as completed behavior.
 
-Add a deterministic transport and injected clock before implementing consensus.
-The future harness must be able to drop, duplicate, delay, and reorder messages,
-partition specific links, crash a process without graceful shutdown, and restart
-it using the same data directory. Seeds and failing event histories must be
-replayable. Avoid assertions based on arbitrary real-time sleeps.
+The core suite injects time and dropped links to check election, higher-term
+step-down, voting persistence, log freshness, majority loss, conflict repair,
+current-term commit, delayed/duplicate AppendEntries, and snapshot catch-up.
+Storage tests exercise durable batches, vote/commit regression, committed-prefix
+protection, torn tails, header/payload corruption, exclusive locks, and checkpoints.
+State-machine tests cover CAS/version ABA, request conflicts/staleness, failed CAS
+deduplication, budgets, no-ops, and snapshot restoration. TLS transport tests reject
+wrong/missing certificates, mismatched node identity, cluster identity, and tokens.
 
-Required acceptance scenarios, in implementation order:
+`go test -race -count=1 -tags=process -run TestProcess -timeout=120s ./tests` builds an
+instrumented binary without reusing cached test results and launches three independent TLS members with separate
+directories. It kills a follower, triggers checkpoint transfer, kills a leader
+amid concurrent operations, loses the majority, restarts all members, and performs
+a backup/new-cluster restore. A six-operation register history is checked against
+an independent sequential model respecting invocation/response order.
 
-1. One vote per term, stale-log candidate rejected, higher-term leader steps down.
-2. Term/vote survive restart; incomplete WAL tail follows the documented policy;
-   checksum corruption fails visibly; no committed entry is truncated.
-3. Conflicting suffixes converge after healing a partition; duplicates are safe.
-4. No minority partition acknowledges writes or new reads; old-term entries are
-   committed only through the current-term rule; acknowledged writes survive
-   leader crash; delayed retries return original outcomes.
-5. A lagging follower installs a snapshot and catches up; deduplication survives
-   snapshot/restart; deleted/recreated keys reject stale positive CAS versions.
-6. Collect invocation/response histories across a real three-process cluster and
-   check them against a sequential KV specification, including overlapping reads,
-   failed CAS, retries, timeouts with unknown outcomes, and failovers.
+That bounded checker covers overlapping successful operations whose transient
+failures were resolved by identical-ID retries. It is not a general checker for
+arbitrary failed/unknown histories, and it does not prove full linearizability.
 
-These scenarios are a checklist, not skipped tests pretending to be completed.
+`scripts/docker_smoke.py` separately verifies the real container UID/volume path,
+CAS, abrupt leader termination, and volume recovery. `visualizer/test.mjs` verifies
+the live operations UI against a disposable TLS cluster.
+
+Fuzz targets run seed cases during ordinary Go tests. Run timed campaigns explicitly:
+
+```sh
+go test ./internal/storage -run '^$' -fuzz FuzzWALRecovery -fuzztime 10s
+go test ./internal/statemachine -run '^$' -fuzz FuzzDeterministicSnapshotReplay -fuzztime 10s
+```
+
+Long randomized message histories, power-cut/storage fault injection on target
+hardware, multi-day soak, exhaustive invariants, capacity/latency measurements,
+and independent protocol review remain [production gates](../docs/PRODUCTION.md).

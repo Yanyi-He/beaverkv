@@ -1,12 +1,38 @@
 name: beaverkv-dev
+x-node: &node
+  image: beaverkv:dev
+  user: "65532:65532"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  stop_grace_period: 10s
+  mem_limit: 1g
+  networks: [cluster]
+  healthcheck:
+    test: [CMD, /usr/local/bin/beaverkv-client, status]
+    interval: 5s
+    timeout: 3s
+    retries: 3
 services:
-  standalone:
-    image: beaverkv:dev
+  node1:
+    <<: *node
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    ports:
-      - "127.0.0.1:7070:7070"
-    # Intentionally no volume: the v0.1 server has no persistence implementation.
-    # This is ONE development process, not a replicated Raft cluster.
-    command: ["-mode=standalone", "-listen=0.0.0.0:7070"]
+    ports: ["127.0.0.1:${BEAVERKV_PORT1:-7071}:7070"]
+    volumes: ["./docker/node1.json:/etc/beaverkv/node.json:ro", "node1:/data"]
+  node2:
+    <<: *node
+    ports: ["127.0.0.1:${BEAVERKV_PORT2:-7072}:7070"]
+    volumes: ["./docker/node2.json:/etc/beaverkv/node.json:ro", "node2:/data"]
+  node3:
+    <<: *node
+    ports: ["127.0.0.1:${BEAVERKV_PORT3:-7073}:7070"]
+    volumes: ["./docker/node3.json:/etc/beaverkv/node.json:ro", "node3:/data"]
+networks:
+  cluster:
+    internal: true
+volumes:
+  node1:
+  node2:
+  node3:
