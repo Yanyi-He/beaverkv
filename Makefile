@@ -22,7 +22,7 @@ fmt-check:
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; exit 1; }
 
 test-process:
-	go test -race -tags=process -run TestProcess -timeout=120s ./tests
+	go test -race -count=1 -tags=process -run TestProcess -timeout=120s ./tests
 
 fuzz:
 	go test ./internal/storage -run '^$$' -fuzz FuzzWALRecovery -fuzztime 10s

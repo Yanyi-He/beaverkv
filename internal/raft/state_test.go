@@ -134,12 +134,16 @@ func wait(t *testing.T, condition func() bool) {
 	}
 	t.Fatal("condition did not converge")
 }
-func cluster(t *testing.T) (*network, *manualClock) {
+func cluster(t *testing.T, decorators ...func(uint64, Transport) Transport) (*network, *manualClock) {
 	t.Helper()
 	net := &network{nodes: map[uint64]*Node{}, blocked: map[[2]uint64]bool{}}
 	clock := &manualClock{now: time.Unix(100, 0)}
 	for id := uint64(1); id <= 3; id++ {
-		node, err := NewNode(config(id), Dependencies{Storage: &memoryStore{}, Machine: statemachine.New(), Transport: wire{net, id}, Clock: clock, ElectionDelay: func(min, max time.Duration) time.Duration { return min }})
+		var transport Transport = wire{net, id}
+		for _, decorate := range decorators {
+			transport = decorate(id, transport)
+		}
+		node, err := NewNode(config(id), Dependencies{Storage: &memoryStore{}, Machine: statemachine.New(), Transport: transport, Clock: clock, ElectionDelay: func(min, max time.Duration) time.Duration { return min }})
 		if err != nil {
 			t.Fatal(err)
 		}

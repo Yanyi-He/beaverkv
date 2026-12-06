@@ -2,6 +2,7 @@ package raft
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 )
@@ -37,6 +38,57 @@ func TestHeartbeatOnlyCommitsProvenPrefixAndDuplicatesDoNotTruncate(t *testing.T
 	}
 	if n.Status().Term != 3 {
 		t.Fatal("did not persist higher term on denied vote")
+	}
+}
+
+type heldAppendReply struct {
+	Transport
+	held    chan uint64
+	release chan struct{}
+	once    sync.Once
+}
+
+func (d *heldAppendReply) AppendEntries(ctx context.Context, to uint64, request AppendEntriesRequest) (AppendEntriesResponse, error) {
+	response, err := d.Transport.AppendEntries(ctx, to, request)
+	if err != nil {
+		return response, err
+	}
+	if to == 2 && len(request.Entries) > 0 && request.Entries[len(request.Entries)-1].Index >= 2 {
+		d.once.Do(func() {
+			d.held <- request.Entries[len(request.Entries)-1].Index
+			select {
+			case <-d.release:
+			case <-ctx.Done():
+				err = ctx.Err()
+			}
+		})
+	}
+	return response, err
+}
+func TestDelayedReplyCannotRenewExpiredQuorumContact(t *testing.T) {
+	held := make(chan uint64, 1)
+	release := make(chan struct{})
+	net, clock := cluster(t, func(id uint64, base Transport) Transport {
+		if id == 1 {
+			return &heldAppendReply{Transport: base, held: held, release: release}
+		}
+		return base
+	})
+	elect(t, net, clock, 1)
+	propose(t, net.nodes[1], put("delayed", 1, "value"))
+	var index uint64
+	select {
+	case index = <-held:
+	case <-time.After(time.Second):
+		t.Fatal("reply was not held")
+	}
+	net.isolate(1, true)
+	now := clock.advance(time.Second)
+	close(release)
+	wait(t, func() bool { n := net.nodes[1]; n.mu.Lock(); defer n.mu.Unlock(); return n.match[2] >= index })
+	net.nodes[1].tick(now)
+	if status := net.nodes[1].Status(); status.Role != Follower || status.Ready {
+		t.Fatalf("old reply renewed expired majority contact: %+v", status)
 	}
 }
 func TestInjectedClockTriggersElectionOnlyAfterTimeout(t *testing.T) {

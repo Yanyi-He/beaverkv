@@ -13,8 +13,8 @@ State-machine tests cover CAS/version ABA, request conflicts/staleness, failed C
 deduplication, budgets, no-ops, and snapshot restoration. TLS transport tests reject
 wrong/missing certificates, mismatched node identity, cluster identity, and tokens.
 
-`go test -race -tags=process -run TestProcess -timeout=120s ./tests` builds an
-instrumented binary and launches three independent TLS members with separate
+`go test -race -count=1 -tags=process -run TestProcess -timeout=120s ./tests` builds an
+instrumented binary without reusing cached test results and launches three independent TLS members with separate
 directories. It kills a follower, triggers checkpoint transfer, kills a leader
 amid concurrent operations, loses the majority, restarts all members, and performs
 a backup/new-cluster restore. A six-operation register history is checked against

@@ -177,6 +177,9 @@ func (n *Node) replicateOnce(id uint64) bool {
 	}
 	term := n.hard.CurrentTerm
 	next := n.next[id]
+	// A delayed response proves contact when this request was sent. Using the
+	// receive time could renew readiness after the proven contact has expired.
+	sentAt := n.clock.Now()
 	if next <= n.snapshot.LastIncludedIndex {
 		request := InstallSnapshotRequest{Term: term, LeaderID: n.config.ID, Snapshot: n.snapshot}
 		n.mu.Unlock()
@@ -200,7 +203,7 @@ func (n *Node) replicateOnce(id uint64) bool {
 		if n.role != Leader || n.hard.CurrentTerm != term || response.Term != term {
 			return false
 		}
-		n.contacts[id] = n.clock.Now()
+		n.contacts[id] = sentAt
 		n.match[id] = max(n.match[id], request.Snapshot.LastIncludedIndex)
 		n.next[id] = n.match[id] + 1
 		n.advanceCommitLocked()
@@ -241,7 +244,7 @@ func (n *Node) replicateOnce(id uint64) bool {
 	if n.role != Leader || n.hard.CurrentTerm != term || response.Term != term {
 		return false
 	}
-	n.contacts[id] = n.clock.Now()
+	n.contacts[id] = sentAt
 	if response.Success {
 		matched := previous + uint64(len(request.Entries))
 		n.match[id] = max(n.match[id], matched)
